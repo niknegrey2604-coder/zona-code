@@ -1,5 +1,201 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RuStore Web — Магазин приложений (ru.vk.store)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #141b29;
+      --surface-2: #1c2538;
+      --primary: #0077ff;
+      --primary-hover: #1a85ff;
+      --text: #f3f6fc;
+      --muted: #8b98b0;
+      --border: rgba(255, 255, 255, 0.08);
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 15, 23, 0.88); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border); padding: 14px 16px;
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; max-width: 960px; margin: 0 auto 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #0077ff, #00c6ff);
+      display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff;
+    }
+    .badge { font-size: 11px; background: var(--surface-2); color: var(--muted); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); }
+    .search-box { max-width: 960px; margin: 0 auto; position: relative; }
+    .search-box input {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 11px 16px; border-radius: 12px; font-size: 15px; outline: none;
+    }
+    .search-box input:focus { border-color: var(--primary); }
+    main { max-width: 960px; margin: 0 auto; padding: 18px 16px; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 14px; }
+    .tab {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .hero {
+      background: linear-gradient(135deg, #0f2952 0%, #161f33 100%);
+      border: 1px solid rgba(0, 119, 255, 0.3); border-radius: 18px;
+      padding: 20px; margin-bottom: 22px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .hero h2 { font-size: 20px; }
+    .hero p { color: #b6c5e0; font-size: 14px; line-height: 1.45; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; display: flex; align-items: center; gap: 14px; transition: transform .15s;
+    }
+    .card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.16); }
+    .app-icon {
+      width: 54px; height: 54px; border-radius: 14px; flex-shrink: 0;
+      display: grid; place-items: center; font-size: 24px; font-weight: 700;
+    }
+    .app-info { flex: 1; min-width: 0; }
+    .app-title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app-cat { font-size: 12px; color: var(--muted); margin: 3px 0 6px; }
+    .app-meta { font-size: 12px; color: #cbd5e1; }
+    .btn-install {
+      background: rgba(0, 119, 255, 0.16); color: #4da3ff; border: none;
+      padding: 8px 14px; border-radius: 10px; font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .btn-install.installed { background: rgba(16, 185, 129, 0.16); color: var(--success); }
+    .manifest-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; display: none;
+    }
+    .manifest-box.visible { display: block; }
+    .manifest-item { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .manifest-item:last-child { border-bottom: none; }
+    .manifest-item span { color: var(--muted); display: block; font-size: 11px; margin-bottom: 2px; }
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0;
+    }
+    .nav-btn { background: none; border: none; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .nav-btn.active { color: var(--primary); }
+  </style>
+</head>
 <body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <div class="logo">R</div>
+      <span>RuStore</span>
+    </div>
+    <div class="badge">v1.114.0.3 · ru.vk.store</div>
+  </div>
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Поиск приложений и игр..." oninput="renderApps()" />
+  </div>
+</header>
+
+<main>
+  <div id="catalogSection">
+    <div class="hero">
+      <h2>Официальный магазин приложений</h2>
+      <p>Веб-оболочка, сгенерированная из AndroidManifest.xml (пакет ru.vk.store, SDK 26–37, авторизация VK ID / Сбер ID / Яндекс ID).</p>
+    </div>
+
+    <div class="tabs" id="categoryTabs">
+      <button class="tab active" onclick="setCategory('Все', this)">Все</button>
+      <button class="tab" onclick="setCategory('Соцсети', this)">Соцсети</button>
+      <button class="tab" onclick="setCategory('Финансы', this)">Финансы</button>
+      <button class="tab" onclick="setCategory('Игры', this)">Игры</button>
+      <button class="tab" onclick="setCategory('Инструменты', this)">Инструменты</button>
+    </div>
+
+    <div class="grid" id="appsGrid"></div>
+  </div>
+
+  <div id="manifestSection" class="manifest-box">
+    <h3 style="margin-bottom: 12px;">Данные из AndroidManifest.xml</h3>
+    <div class="manifest-item"><span>Package Name</span>ru.vk.store (versionCode: 1114003)</div>
+    <div class="manifest-item"><span>Main Activity</span>ru.vk.store.app.MainActivity</div>
+    <div class="manifest-item"><span>Поддерживаемые SDK авторизации</span>VK ID, Сбер ID, Яндекс ID, Т-Банк ID, Госуслуги (ESIA)</div>
+    <div class="manifest-item"><span>Платёжный модуль</span>com.sdkit.paylib.paylibnative · ru.rustore.sdk.pay</div>
+    <div class="manifest-item"><span>Ключевые разрешения</span>INSTALL_PACKAGES, INTERNET, ACCESS_FINE_LOCATION, POST_NOTIFICATIONS, QUERY_ALL_PACKAGES</div>
+    <div class="manifest-item"><span>Связанные пакеты (queries)</span>com.vkontakte.android, com.vk.im, com.vk.calls, com.vk.clips, ru.oneme.app</div>
+  </div>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="navApps" onclick="switchView('catalog', this)">📱 Приложения</button>
+  <button class="nav-btn" id="navManifest" onclick="switchView('manifest', this)">📄 Манифест APK</button>
+</nav>
+
+<script>
+  const apps = [
+    { id: 1, name: "ВКонтакте", cat: "Соцсети", rating: "4.8", size: "112 МБ", color: "#0077ff", letter: "VK", installed: false },
+    { id: 2, name: "VK Мессенджер", cat: "Соцсети", rating: "4.7", size: "74 МБ", color: "#2688eb", letter: "💬", installed: false },
+    { id: 3, name: "VK Видео", cat: "Соцсети", rating: "4.9", size: "89 МБ", color: "#ff3347", letter: "▶", installed: false },
+    { id: 4, name: "СберБанк Онлайн", cat: "Финансы", rating: "4.9", size: "165 МБ", color: "#21a038", letter: "S", installed: false },
+    { id: 5, name: "Т-Банк", cat: "Финансы", rating: "4.9", size: "148 МБ", color: "#ffdd2d", letter: "T", installed: false },
+    { id: 6, name: "Tanks Blitz", cat: "Игры", rating: "4.6", size: "2.4 ГБ", color: "#f97316", letter: "TB", installed: false },
+    { id: 7, name: "Яндекс Браузер", cat: "Инструменты", rating: "4.7", size: "130 МБ", color: "#ef4444", letter: "Я", installed: false },
+    { id: 8, name: "2ГИС: Карты и навигатор", cat: "Инструменты", rating: "4.9", size: "95 МБ", color: "#16a34a", letter: "2G", installed: false }
+  ];
+
+  let currentCategory = "Все";
+
+  function setCategory(cat, btn) {
+    currentCategory = cat;
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    btn.classList.add("active");
+    renderApps();
+  }
+
+  function toggleInstall(id) {
+    const app = apps.find(a => a.id === id);
+    if (!app) return;
+    app.installed = !app.installed;
+    renderApps();
+  }
+
+  function renderApps() {
+    const query = document.getElementById("searchInput").value.toLowerCase();
+    const grid = document.getElementById("appsGrid");
+    const filtered = apps.filter(a => {
+      const matchCat = currentCategory === "Все" || a.cat === currentCategory;
+      const matchQuery = a.name.toLowerCase().includes(query) || a.cat.toLowerCase().includes(query);
+      return matchCat && matchQuery;
+    });
+
+    grid.innerHTML = filtered.map(app => `
+      <div class="card">
+        <div class="app-icon" style="background: ${app.color}22; color: ${app.color}; border: 1px solid ${app.color}44;">
+          ${app.letter}
+        </div>
+        <div class="app-info">
+          <div class="app-title">${app.name}</div>
+          <div class="app-cat">${app.cat} · ${app.size}</div>
+          <div class="app-meta">★ ${app.rating}</div>
+        </div>
+        <button class="btn-install ${app.installed ? 'installed' : ''}" onclick="toggleInstall(${app.id})">
+          ${app.installed ? 'Открыть' : 'Скачать'}
+        </button>
+      </div>
+    `).join("");
+  }
+
+  function switchView(view, btn) {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("catalogSection").style.display = view === "catalog" ? "block" : "none";
+    document.getElementById("manifestSection").classList.toggle("visible", view === "manifest");
+  }
+
+  renderApps();
+</script>
 </body>
 </html>
